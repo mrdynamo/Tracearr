@@ -31,8 +31,11 @@ interface NowPlayingCardProps {
  * Get display title for media (handles TV shows vs movies)
  */
 function getMediaDisplay(session: ActiveSession): { title: string; subtitle: string | null } {
-  if (session.mediaType === 'episode' && session.grandparentTitle) {
-    // TV Show episode
+  if (
+    (session.mediaType === 'episode' || session.mediaType === 'live') &&
+    session.grandparentTitle
+  ) {
+    // TV Show episode (including live TV episodes with rich metadata)
     const episodeInfo =
       session.seasonNumber && session.episodeNumber
         ? `S${session.seasonNumber.toString().padStart(2, '0')} E${session.episodeNumber.toString().padStart(2, '0')}`

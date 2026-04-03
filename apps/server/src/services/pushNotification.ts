@@ -44,8 +44,9 @@ const RECEIPT_MAX_AGE_MS = 60 * 60 * 1000; // 1 hour - receipts older than this 
 function formatMediaTitle(session: ActiveSession): string {
   const { mediaType, mediaTitle, grandparentTitle, seasonNumber, episodeNumber } = session;
 
-  // For episodes, format as "Show - S01E05 Episode"
-  if (mediaType === 'episode' && grandparentTitle) {
+  // For episodes (including live TV episodes with rich metadata),
+  // format as "Show - S01E05 Episode"
+  if ((mediaType === 'episode' || mediaType === 'live') && grandparentTitle) {
     const seasonStr = seasonNumber != null ? String(seasonNumber).padStart(2, '0') : '00';
     const episodeStr = episodeNumber != null ? String(episodeNumber).padStart(2, '0') : '00';
     const episodeCode = `S${seasonStr}E${episodeStr}`;
@@ -55,6 +56,11 @@ function formatMediaTitle(session: ActiveSession): string {
       return `${grandparentTitle} - ${episodeCode} ${mediaTitle}`;
     }
     return `${grandparentTitle} - ${episodeCode}`;
+  }
+
+  // For live TV without episode metadata, prefer the channel name
+  if (mediaType === 'live' && session.channelTitle) {
+    return session.channelTitle;
   }
 
   // For movies and other media, just use the title

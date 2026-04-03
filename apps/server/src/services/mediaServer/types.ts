@@ -53,8 +53,8 @@ export interface MediaSession {
   episode?: {
     showTitle: string;
     showId?: string;
-    seasonNumber: number;
-    episodeNumber: number;
+    seasonNumber?: number;
+    episodeNumber?: number;
     /** Season name (e.g., "Season 1") */
     seasonName?: string;
     /** Show poster path */

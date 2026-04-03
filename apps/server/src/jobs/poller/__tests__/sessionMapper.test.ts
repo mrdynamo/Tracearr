@@ -334,6 +334,47 @@ describe('sessionMapper', () => {
         expect(result.channelIdentifier).toBeNull();
         expect(result.channelThumb).toBeNull();
       });
+
+      it('should map episode metadata for live TV episodes', () => {
+        const session = createBaseMediaSession({
+          media: { title: 'Episode Title', type: 'live', durationMs: 0 },
+          live: {
+            channelTitle: 'Channel Name',
+          },
+          episode: {
+            showTitle: 'Show Title',
+            seasonNumber: 1,
+            episodeNumber: 5,
+          },
+        });
+
+        const result = mapMediaSession(session, 'plex');
+
+        expect(result.mediaType).toBe('live');
+        expect(result.mediaTitle).toBe('Episode Title');
+        expect(result.grandparentTitle).toBe('Show Title');
+        expect(result.seasonNumber).toBe(1);
+        expect(result.episodeNumber).toBe(5);
+        expect(result.channelTitle).toBe('Channel Name');
+      });
+
+      it('should not populate episode metadata for live TV movies', () => {
+        const session = createBaseMediaSession({
+          media: { title: 'Movie Title', type: 'live', durationMs: 0 },
+          live: {
+            channelTitle: 'Channel Name',
+          },
+        });
+
+        const result = mapMediaSession(session, 'plex');
+
+        expect(result.mediaType).toBe('live');
+        expect(result.mediaTitle).toBe('Movie Title');
+        expect(result.grandparentTitle).toBe('');
+        expect(result.seasonNumber).toBe(0);
+        expect(result.episodeNumber).toBe(0);
+        expect(result.channelTitle).toBe('Channel Name');
+      });
     });
 
     describe('music track metadata', () => {

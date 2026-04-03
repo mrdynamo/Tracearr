@@ -898,6 +898,137 @@ export function createLiveTVTests(parsers: ParserFunctions, serverType: 'jellyfi
       expect(parsed[1]!.media.type).toBe('live');
       expect(parsed[1]!.live?.channelTitle).toBe('CNN');
     });
+
+    it('should extract episode metadata from CurrentProgram for live TV episodes', () => {
+      const rawSession = {
+        Id: 'live-episode-1',
+        NowPlayingItem: {
+          Id: 'channel-1',
+          Name: 'Channel Name',
+          Type: 'LiveTvChannel',
+          ChannelName: 'Channel Name',
+          CurrentProgram: {
+            Name: 'Show Title',
+            IsSeries: true,
+            EpisodeTitle: 'Episode Title',
+            ParentIndexNumber: 1,
+            IndexNumber: 5,
+          },
+        },
+        PlayState: {},
+      };
+
+      const session = parsers.parseSession(rawSession);
+
+      expect(session).not.toBeNull();
+      expect(session!.media.type).toBe('live');
+      expect(session!.live?.channelTitle).toBe('Channel Name');
+      expect(session!.episode).toBeDefined();
+      expect(session!.episode?.showTitle).toBe('Show Title');
+      expect(session!.episode?.seasonNumber).toBe(1);
+      expect(session!.episode?.episodeNumber).toBe(5);
+      // Episode title should override media title
+      expect(session!.media.title).toBe('Episode Title');
+    });
+
+    it('should not extract episode metadata when CurrentProgram is absent', () => {
+      const rawSession = {
+        Id: 'live-no-program-1',
+        NowPlayingItem: {
+          Id: 'channel-2',
+          Name: 'Channel Name',
+          Type: 'LiveTvChannel',
+          ChannelName: 'Channel Name',
+        },
+        PlayState: {},
+      };
+
+      const session = parsers.parseSession(rawSession);
+
+      expect(session).not.toBeNull();
+      expect(session!.media.type).toBe('live');
+      expect(session!.live?.channelTitle).toBe('Channel Name');
+      expect(session!.episode).toBeUndefined();
+    });
+
+    it('should not extract episode metadata when CurrentProgram is not a series', () => {
+      const rawSession = {
+        Id: 'live-movie-1',
+        NowPlayingItem: {
+          Id: 'channel-3',
+          Name: 'Channel Name',
+          Type: 'LiveTvChannel',
+          ChannelName: 'Channel Name',
+          CurrentProgram: {
+            Name: 'Movie Title',
+            IsSeries: false,
+          },
+        },
+        PlayState: {},
+      };
+
+      const session = parsers.parseSession(rawSession);
+
+      expect(session).not.toBeNull();
+      expect(session!.media.type).toBe('live');
+      expect(session!.live?.channelTitle).toBe('Channel Name');
+      expect(session!.episode).toBeUndefined();
+    });
+
+    it('should handle live TV episode with partial metadata (no season number)', () => {
+      const rawSession = {
+        Id: 'live-partial-1',
+        NowPlayingItem: {
+          Id: 'channel-4',
+          Name: 'Channel Name',
+          Type: 'TvChannel',
+          ChannelName: 'Channel Name',
+          CurrentProgram: {
+            Name: 'Show Title',
+            IsSeries: true,
+            EpisodeTitle: 'Episode Title',
+            IndexNumber: 570,
+          },
+        },
+        PlayState: {},
+      };
+
+      const session = parsers.parseSession(rawSession);
+
+      expect(session).not.toBeNull();
+      expect(session!.media.type).toBe('live');
+      expect(session!.episode).toBeDefined();
+      expect(session!.episode?.showTitle).toBe('Show Title');
+      expect(session!.episode?.seasonNumber).toBeUndefined();
+      expect(session!.episode?.episodeNumber).toBe(570);
+      expect(session!.media.title).toBe('Episode Title');
+    });
+
+    it('should not extract episode metadata for news programs with no episode data', () => {
+      const rawSession = {
+        Id: 'live-news-1',
+        NowPlayingItem: {
+          Id: 'channel-5',
+          Name: 'News Channel',
+          Type: 'TvChannel',
+          ChannelName: 'News Channel',
+          CurrentProgram: {
+            Name: 'Morning News',
+            IsSeries: true,
+            IsNews: true,
+          },
+        },
+        PlayState: {},
+      };
+
+      const session = parsers.parseSession(rawSession);
+
+      expect(session).not.toBeNull();
+      expect(session!.media.type).toBe('live');
+      expect(session!.live?.channelTitle).toBe('News Channel');
+      // News programs have IsSeries=true but no episode-level data
+      expect(session!.episode).toBeUndefined();
+    });
   });
 }
 

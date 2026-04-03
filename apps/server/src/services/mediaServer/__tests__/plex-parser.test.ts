@@ -702,6 +702,69 @@ describe('Plex Live TV Parser', () => {
     expect(session.media.type).toBe('movie');
     expect(session.live).toBeUndefined();
   });
+
+  it('should extract episode metadata for live TV episodes', () => {
+    const rawSession = {
+      sessionKey: 'live-episode',
+      title: 'Episode Title',
+      type: 'episode',
+      live: '1',
+      grandparentTitle: 'Show Title',
+      grandparentThumb: '/library/metadata/1/thumb',
+      parentIndex: 1,
+      index: 5,
+      User: {},
+      Player: {},
+    };
+
+    const session = parseSession(rawSession);
+
+    expect(session.media.type).toBe('live');
+    expect(session.media.title).toBe('Episode Title');
+    expect(session.episode).toBeDefined();
+    expect(session.episode?.showTitle).toBe('Show Title');
+    expect(session.episode?.seasonNumber).toBe(1);
+    expect(session.episode?.episodeNumber).toBe(5);
+    expect(session.episode?.showThumbPath).toBe('/library/metadata/1/thumb');
+  });
+
+  it('should not extract episode metadata for live TV movies', () => {
+    const rawSession = {
+      sessionKey: 'live-movie',
+      title: 'Movie Title',
+      type: 'movie',
+      live: '1',
+      User: {},
+      Player: {},
+    };
+
+    const session = parseSession(rawSession);
+
+    expect(session.media.type).toBe('live');
+    expect(session.media.title).toBe('Movie Title');
+    expect(session.episode).toBeUndefined();
+  });
+
+  it('should handle live TV episode with partial metadata', () => {
+    const rawSession = {
+      sessionKey: 'live-partial',
+      title: 'Episode Title',
+      type: 'episode',
+      live: '1',
+      grandparentTitle: 'Show Title',
+      // Missing parentIndex and index
+      User: {},
+      Player: {},
+    };
+
+    const session = parseSession(rawSession);
+
+    expect(session.media.type).toBe('live');
+    expect(session.episode).toBeDefined();
+    expect(session.episode?.showTitle).toBe('Show Title');
+    expect(session.episode?.seasonNumber).toBe(0);
+    expect(session.episode?.episodeNumber).toBe(0);
+  });
 });
 
 // ============================================================================

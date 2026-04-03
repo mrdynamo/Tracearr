@@ -121,7 +121,10 @@ function getProgress(session: SessionWithDetails): number {
 
 // Get media title formatted
 function getMediaTitle(session: SessionWithDetails): { primary: string; secondary?: string } {
-  if (session.mediaType === 'episode' && session.grandparentTitle) {
+  if (
+    (session.mediaType === 'episode' || session.mediaType === 'live') &&
+    session.grandparentTitle
+  ) {
     const epNum =
       session.seasonNumber && session.episodeNumber
         ? `S${session.seasonNumber.toString().padStart(2, '0')} E${session.episodeNumber.toString().padStart(2, '0')}`

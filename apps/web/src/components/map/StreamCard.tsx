@@ -55,7 +55,7 @@ const locationIcon = L.divIcon({
 function formatMediaTitle(session: ActiveSession): { primary: string; secondary: string | null } {
   const { mediaType, mediaTitle, grandparentTitle, seasonNumber, episodeNumber, year } = session;
 
-  if (mediaType === 'episode' && grandparentTitle) {
+  if ((mediaType === 'episode' || mediaType === 'live') && grandparentTitle) {
     const seasonEp =
       seasonNumber && episodeNumber
         ? `S${String(seasonNumber).padStart(2, '0')} E${String(episodeNumber).padStart(2, '0')}`

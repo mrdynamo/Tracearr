@@ -43,8 +43,8 @@ export function getMediaDisplay(media: MediaDisplayFields): {
   title: string;
   subtitle: string | null;
 } {
-  if (media.mediaType === 'episode' && media.grandparentTitle) {
-    // TV Show episode
+  if ((media.mediaType === 'episode' || media.mediaType === 'live') && media.grandparentTitle) {
+    // TV Show episode (including live TV episodes with rich metadata)
     const episodeInfo =
       media.seasonNumber && media.episodeNumber
         ? `S${media.seasonNumber.toString().padStart(2, '0')} E${media.episodeNumber.toString().padStart(2, '0')}`

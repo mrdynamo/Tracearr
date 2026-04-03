@@ -350,6 +350,44 @@ export function extractLiveTvMetadata(
 }
 
 /**
+ * Extract episode metadata from live TV's CurrentProgram when the program is a series episode.
+ *
+ * Jellyfin/Emby provide a `CurrentProgram` object inside `NowPlayingItem` for live TV.
+ * When `IsSeries` is true, it contains show title, season/episode numbers, and episode title.
+ *
+ * @param nowPlaying - The NowPlayingItem from the session
+ * @returns Episode metadata and episode title, or undefined if not a series episode
+ */
+export function extractLiveTvEpisodeMetadata(
+  nowPlaying: Record<string, unknown>
+): { episode: MediaSession['episode']; episodeTitle?: string } | undefined {
+  const currentProgram = getNestedObject(nowPlaying, 'CurrentProgram');
+  if (!currentProgram) return undefined;
+
+  // Only extract episode metadata for series episodes
+  if (!currentProgram.IsSeries) return undefined;
+
+  const showTitle = parseBoundedString(currentProgram.Name, 255);
+  if (!showTitle) return undefined;
+
+  const episodeTitle = parseOptionalBoundedString(currentProgram.EpisodeTitle, 255);
+  const episodeNumber = parseOptionalNumber(currentProgram.IndexNumber);
+
+  // Require at least an episode title or episode number to be meaningful
+  // (e.g., news programs have IsSeries=true but no episode-level data)
+  if (!episodeTitle && episodeNumber == null) return undefined;
+
+  return {
+    episode: {
+      showTitle,
+      seasonNumber: parseOptionalNumber(currentProgram.ParentIndexNumber),
+      episodeNumber,
+    },
+    episodeTitle,
+  };
+}
+
+/**
  * Extract music track metadata from Jellyfin/Emby NowPlayingItem
  * Both platforms use the same field names for music metadata.
  * DB limits: artistName=255, albumName=255

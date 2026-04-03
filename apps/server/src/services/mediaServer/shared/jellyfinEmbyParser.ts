@@ -33,6 +33,7 @@ import {
   buildUserImagePath,
   shouldFilterItem,
   extractLiveTvMetadata,
+  extractLiveTvEpisodeMetadata,
   extractMusicMetadata,
   extractStreamDetails,
 } from './jellyfinEmbyUtils.js';
@@ -237,6 +238,19 @@ export function parseSessionCore(
   // Add Live TV metadata if this is a live stream
   if (mediaType === 'live') {
     result.live = extractLiveTvMetadata(nowPlaying);
+
+    // Live TV episodes carry program metadata in CurrentProgram.
+    // Extract episode info so downstream formatters can show rich titles
+    // (e.g., "Criminal Minds - S12E03 · Taboo" instead of just "ION Mystery").
+    const liveTvEpisode = extractLiveTvEpisodeMetadata(nowPlaying);
+    if (liveTvEpisode) {
+      result.episode = liveTvEpisode.episode;
+      // Override the media title with the episode title when available,
+      // so fallback display contexts still show the episode name
+      if (liveTvEpisode.episodeTitle) {
+        result.media.title = liveTvEpisode.episodeTitle;
+      }
+    }
   }
 
   // Add music track metadata if this is a track (already extracted above for thumb fallback)

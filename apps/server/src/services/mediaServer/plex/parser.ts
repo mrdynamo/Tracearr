@@ -826,6 +826,21 @@ export function parseSession(
     if (liveTvMetadata) {
       session.live = liveTvMetadata;
     }
+
+    // Live TV episodes still carry grandparent/parent metadata from Plex.
+    // Extract episode info so downstream formatters can show rich titles
+    // (e.g., "Gator Boys - S06E07 · Road Warrior" instead of just "Road Warrior").
+    const underlyingType = parseString(item.type).toLowerCase();
+    if (underlyingType === 'episode') {
+      session.episode = {
+        showTitle: parseString(item.grandparentTitle),
+        showId: parseOptionalString(item.grandparentRatingKey),
+        seasonNumber: parseNumber(item.parentIndex),
+        episodeNumber: parseNumber(item.index),
+        seasonName: parseOptionalString(item.parentTitle),
+        showThumbPath: parseOptionalString(item.grandparentThumb),
+      };
+    }
   }
 
   // Add music track metadata if this is a track

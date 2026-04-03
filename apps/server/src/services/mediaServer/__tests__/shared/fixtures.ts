@@ -152,13 +152,14 @@ export interface LiveTvItemOptions {
   channelId?: string;
   channelName?: string;
   channelNumber?: string;
+  currentProgram?: Record<string, unknown>;
 }
 
 /**
  * Create a raw Live TV NowPlayingItem
  */
 export function createLiveTvItem(options: LiveTvItemOptions = {}): Record<string, unknown> {
-  return {
+  const item: Record<string, unknown> = {
     Id: options.id ?? 'channel-abc',
     Name: options.name ?? 'CNN Live',
     Type: options.type ?? 'LiveTvChannel',
@@ -166,6 +167,10 @@ export function createLiveTvItem(options: LiveTvItemOptions = {}): Record<string
     ChannelName: options.channelName ?? 'CNN',
     ChannelNumber: options.channelNumber ?? '202',
   };
+  if (options.currentProgram) {
+    item.CurrentProgram = options.currentProgram;
+  }
+  return item;
 }
 
 /**
@@ -175,10 +180,27 @@ export function createLiveTvSession(
   client: string = 'Jellyfin Android TV',
   overrides: Partial<RawSessionOptions & LiveTvItemOptions> = {}
 ): Record<string, unknown> {
-  const { id, name, type, channelId, channelName, channelNumber, ...sessionOverrides } = overrides;
+  const {
+    id,
+    name,
+    type,
+    channelId,
+    channelName,
+    channelNumber,
+    currentProgram,
+    ...sessionOverrides
+  } = overrides;
   return createRawSession({
     client,
-    nowPlayingItem: createLiveTvItem({ id, name, type, channelId, channelName, channelNumber }),
+    nowPlayingItem: createLiveTvItem({
+      id,
+      name,
+      type,
+      channelId,
+      channelName,
+      channelNumber,
+      currentProgram,
+    }),
     playState: {
       IsPaused: false,
     },
